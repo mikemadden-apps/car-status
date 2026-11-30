@@ -21,7 +21,7 @@ repository.
 ## Setup
 
 Uses the same signing secrets as the other apps, set on the
-`mikemadden-looping` organization: `TEAMID`, `GH_PAT`, `FASTLANE_KEY_ID`,
+`mikemadden-apps` organization: `TEAMID`, `GH_PAT`, `FASTLANE_KEY_ID`,
 `FASTLANE_ISSUER_ID`, `FASTLANE_KEY`, `MATCH_PASSWORD`, plus the existing
 `Match-Secrets` repository. The repo needs to be public for the organization
 secrets to apply.
