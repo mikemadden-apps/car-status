@@ -11,6 +11,10 @@ struct SettingsView: View {
     @State private var id4Capacity = Keychain.string(Keys.id4CapacityKWh) ?? ""
     @State private var ev3Capacity = Keychain.string(Keys.ev3CapacityKWh) ?? ""
 
+    @State private var ev3ChargePercent = ""
+    @State private var ev3MilesSince = ""
+    @State private var chargeMessage: String?
+
     @State private var challenge: KiaClient.OTPChallenge?
     @State private var code = ""
     @State private var codeSent = false
@@ -91,6 +95,26 @@ struct SettingsView: View {
                     Text("Used to turn battery-percent drops into kWh for the kWh/mi figure. Leave blank for the defaults: 77 kWh for the 2021 ID.4 Pro S, 81.4 kWh for the EV3 Land.")
                 }
 
+                Section {
+                    LabeledContent("Charged to (%)") {
+                        TextField("80", text: $ev3ChargePercent)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Miles driven since") {
+                        TextField("0", text: $ev3MilesSince)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Button("Set EV3 last charge") { setEV3LastCharge() }
+                        .disabled(Double(ev3ChargePercent) == nil || Double(ev3MilesSince) == nil)
+                    if let chargeMessage { Text(chargeMessage).font(.callout) }
+                } header: {
+                    Text("Correct EV3 since-charge")
+                } footer: {
+                    Text("Only needed if kWh/mi is counting from the wrong charge. Use the trip info in the Kia app or the car.")
+                }
+
                 Section("Diagnostics") {
                     NavigationLink("Last ABRP reply") { RawView(title: "ABRP", text: model.abrpRaw) }
                     NavigationLink("Last Kia reply") { RawView(title: "Kia", text: model.kiaRaw) }
@@ -114,6 +138,15 @@ struct SettingsView: View {
         Keychain.set(abrpToken, for: Keys.abrpUserToken)
         Keychain.set(Double(id4Capacity).map { String($0) }, for: Keys.id4CapacityKWh)
         Keychain.set(Double(ev3Capacity).map { String($0) }, for: Keys.ev3CapacityKWh)
+    }
+
+    private func setEV3LastCharge() {
+        guard let percent = Double(ev3ChargePercent), let miles = Double(ev3MilesSince) else { return }
+        let ok = Efficiency.setLastCharge(percent: percent, milesAgo: miles,
+                                          currentOdometer: Snapshot.cached?.ev3?.odometerMiles,
+                                          anchorKey: Keys.ev3Anchor)
+        chargeMessage = ok ? "Saved. Pull to refresh to see the new kWh/mi."
+                           : "Couldn't save. The EV3's odometer hasn't been read yet, or the numbers are out of range."
     }
 
     private func run(_ work: @escaping () async throws -> Void) {
