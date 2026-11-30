@@ -30,12 +30,28 @@ enum Efficiency {
         return stored ?? (isID4 ? defaultID4Capacity : defaultEV3Capacity)
     }
 
+    /// Last reading seen, so a charge between fetches can still be caught.
+    struct LastSeen: Codable {
+        var batteryPercent: Double
+        var odometerMiles: Double
+    }
+
     static func apply(to car: inout CarStatus, anchorKey: String) {
         guard let odometer = car.odometerMiles, let percent = car.batteryPercent else { return }
         let current = Anchor(odometerMiles: odometer, batteryPercent: percent, energyKWh: car.energyKWh, date: .now)
+        let lastSeenKey = anchorKey + ".lastSeen"
+        let lastSeen = Keychain.codable(LastSeen.self, lastSeenKey)
+        Keychain.set(codable: LastSeen(batteryPercent: percent, odometerMiles: odometer), for: lastSeenKey)
+
+        // Widgets refresh on iOS's schedule, not ours, so the app often never
+        // sees the car mid-charge. Being plugged in (which lasts until someone
+        // unplugs) or any rise since the last reading also counts as a charge.
+        let chargedSinceLastLook = car.isCharging == true
+            || car.isPluggedIn == true
+            || (lastSeen.map { percent > $0.batteryPercent } ?? false)
 
         guard let anchor = Keychain.codable(Anchor.self, anchorKey),
-              car.isCharging != true,
+              !chargedSinceLastLook,
               percent <= anchor.batteryPercent,          // went up → it charged since
               odometer >= anchor.odometerMiles else {
             Keychain.set(codable: current, for: anchorKey)
@@ -54,5 +70,15 @@ enum Efficiency {
             used = (anchor.batteryPercent - percent) / 100 * capacity(for: anchorKey)
         }
         if used > 0 { car.kwhPerMile = used / miles }
+    }
+
+    /// Manual correction: "it was at `percent` when last charged, `milesAgo` miles back."
+    /// Returns false when there's no odometer reading yet to count back from.
+    @discardableResult
+    static func setLastCharge(percent: Double, milesAgo: Double, currentOdometer: Double?, anchorKey: String) -> Bool {
+        guard let currentOdometer, milesAgo >= 0, milesAgo <= currentOdometer, (0...100).contains(percent) else { return false }
+        Keychain.set(codable: Anchor(odometerMiles: currentOdometer - milesAgo, batteryPercent: percent,
+                                     energyKWh: nil, date: .now), for: anchorKey)
+        return true
     }
 }
