@@ -111,7 +111,7 @@ private struct MediumCar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "0.29 kWh/mi · 12 min" — consumption since charge, then how old the data is.
+    /// "3.4 mi/kWh · 12 min" — consumption since charge, then how old the data is.
     private var footer: Text {
         let age = car.reportedAt.map { Text($0, style: .relative) }
         switch (car.efficiencyText, age) {
