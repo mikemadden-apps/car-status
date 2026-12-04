@@ -4,17 +4,26 @@ extension CarStatus {
     var percentText: String { batteryPercent.map { "\(Int($0.rounded()))%" } ?? "—" }
     var rangeText: String? { rangeMiles.map { "\(rangeIsEstimate == true ? "~" : "")\(Int($0.rounded())) mi" } }
 
-    /// "0.29 kWh/mi", or nil until there are enough miles since the last charge.
+    /// "3.4 mi/kWh", or nil until there are enough miles since the last charge.
     var efficiencyText: String? {
-        kwhPerMile.map { String(format: "%.2f kWh/mi", $0) }
+        kwhPerMile.flatMap { $0 > 0 ? String(format: "%.1f mi/kWh", 1 / $0) : nil }
+    }
+
+    /// "since charge at 96%", or "since Dec 4 at 46%" when counting restarted without a charge.
+    private var sinceText: String {
+        let at = startPercent.map { " at \(Int($0.rounded()))%" } ?? ""
+        if let date = countingSince {
+            return "since \(date.formatted(.dateTime.month(.abbreviated).day()))\(at)"
+        }
+        return "since charge\(at)"
     }
 
     var sinceChargeText: String? {
         guard let miles = milesSinceCharge else { return nil }
         let m = Int(miles.rounded())
-        if let e = efficiencyText { return "\(e) over \(m) mi since charge" }
+        if let e = efficiencyText { return "\(e) over \(m) mi \(sinceText)" }
         if odometerMiles != nil && isCharging != true && m < Int(Efficiency.minimumMiles) {
-            return "kWh/mi shows after \(Int(Efficiency.minimumMiles)) mi since charge (\(m) so far)"
+            return "mi/kWh shows after \(Int(Efficiency.minimumMiles)) mi \(sinceText) (\(m) so far)"
         }
         return nil
     }

@@ -18,6 +18,10 @@ struct CarStatus: Codable, Equatable {
     /// Miles driven since the last charge, and average consumption over them.
     var milesSinceCharge: Double?
     var kwhPerMile: Double?
+    /// Battery level the since-charge figure counts from.
+    var startPercent: Double?
+    /// Set when counting restarted without a charge (otherwise it's since the last charge).
+    var countingSince: Date?
     /// When the car last reported this data.
     var reportedAt: Date?
     /// When this app last fetched successfully.

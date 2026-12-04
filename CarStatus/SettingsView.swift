@@ -92,7 +92,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Usable battery (kWh)")
                 } footer: {
-                    Text("Used to turn battery-percent drops into kWh for the kWh/mi figure. Leave blank for the defaults: 77 kWh for the 2021 ID.4 Pro S, 81.4 kWh for the EV3 Land.")
+                    Text("Used to turn battery-percent drops into kWh for the mi/kWh figure. Leave blank for the defaults: 77 kWh for the 2021 ID.4 Pro S, 81.4 kWh for the EV3 Land.")
                 }
 
                 Section {
@@ -112,12 +112,13 @@ struct SettingsView: View {
                 } header: {
                     Text("Correct EV3 since-charge")
                 } footer: {
-                    Text("Only needed if kWh/mi is counting from the wrong charge. Use the trip info in the Kia app or the car.")
+                    Text("Only needed if mi/kWh is counting from the wrong charge. Use the trip info in the Kia app or the car.")
                 }
 
                 Section("Diagnostics") {
                     NavigationLink("Last ABRP reply") { RawView(title: "ABRP", text: model.abrpRaw) }
                     NavigationLink("Last Kia reply") { RawView(title: "Kia", text: model.kiaRaw) }
+                    NavigationLink("mi/kWh workings") { RawView(title: "mi/kWh", text: Efficiency.diagnostics()) }
                 }
             }
             .navigationTitle("Settings")
@@ -145,7 +146,7 @@ struct SettingsView: View {
         let ok = Efficiency.setLastCharge(percent: percent, milesAgo: miles,
                                           currentOdometer: Snapshot.cached?.ev3?.odometerMiles,
                                           anchorKey: Keys.ev3Anchor)
-        chargeMessage = ok ? "Saved. Pull to refresh to see the new kWh/mi."
+        chargeMessage = ok ? "Saved. Pull to refresh to see the new mi/kWh."
                            : "Couldn't save. The EV3's odometer hasn't been read yet, or the numbers are out of range."
     }
 
